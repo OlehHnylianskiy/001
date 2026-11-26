@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d13">
+  <title>Vision Lock — розумне стеження</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #090d13;
+      color: #e7edf5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --panel: #111821;
+      --panel-raised: #151f2a;
+      --line: #253140;
+      --muted: #8d9bab;
+      --cyan: #54d6ff;
+      --green: #53e3a6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -30%, rgba(32, 115, 145, .15), transparent 55%),
+        #090d13;
+    }
+
+    button { font: inherit; }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 26px 0 38px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 42px;
+      border-bottom: 1px solid rgba(133, 158, 183, .13);
+      padding-bottom: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #f3f7fb;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .14em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid rgba(84, 214, 255, .36);
+      border-radius: 9px;
+      color: var(--cyan);
+      background: rgba(84, 214, 255, .08);
+    }
+
+    .brand-mark svg { width: 17px; height: 17px; }
+    .brand-accent { color: var(--cyan); }
+
+    .privacy-badge,
+    .model-badge,
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 11px;
+      color: #b5c2cf;
+      background: rgba(17, 24, 33, .72);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .035em;
+    }
+
+    .privacy-dot,
+    .live-dot,
+    .model-dot,
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #718092;
+    }
+
+    .privacy-dot,
+    .model-badge[data-state="ready"] .model-dot {
+      background: var(--green);
+      box-shadow: 0 0 11px rgba(83, 227, 166, .45);
+    }
+
+    .intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 34px 0 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #f3f7fb;
+      font-size: clamp(25px, 3.2vw, 36px);
+      font-weight: 660;
+      letter-spacing: -.045em;
+      line-height: 1.12;
+    }
+
+    .intro-copy {
+      max-width: 590px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    .card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(160deg, rgba(20, 29, 39, .96), rgba(15, 22, 30, .98));
+      box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
+    }
+
+    .preview-card { padding: 17px; }
+
+    .card-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px 14px;
+    }
+
+    .card-heading h2 {
+      margin: 0;
+      color: #eaf0f6;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .card-heading .eyebrow { margin-bottom: 5px; }
+
+    .live-badge { padding: 6px 9px; font-size: 10px; }
+    .live-badge[data-live="true"] { color: #d7ffee; border-color: rgba(83, 227, 166, .25); }
+    .live-badge[data-live="true"] .live-dot {
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(83, 227, 166, .65);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      50% { box-shadow: 0 0 3px rgba(83, 227, 166, .25); }
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      min-height: 300px;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      place-items: center;
+      border: 1px solid #293543;
+      border-radius: 10px;
+      background-color: #080c11;
+      background-image:
+        linear-gradient(rgba(107, 130, 151, .045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(107, 130, 151, .045) 1px, transparent 1px),
+        radial-gradient(ellipse at center, #121b25, #080c11 75%);
+      background-size: 32px 32px, 32px 32px, auto;
+    }
+
+    .stage::after {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, .025);
+      border-radius: inherit;
+      content: "";
+      pointer-events: none;
+    }
+
+    canvas {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+
+    .stage.ready canvas { display: block; }
+
+    .placeholder {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .stage.ready .placeholder { display: none; }
+
+    .camera-icon {
+      display: grid;
+      width: 50px;
+      height: 50px;
+      margin-bottom: 3px;
+      place-items: center;
+      border: 1px solid rgba(84, 214, 255, .2);
+      border-radius: 14px;
+      color: var(--cyan);
+      background: rgba(84, 214, 255, .06);
+    }
+
+    .camera-icon svg { width: 23px; height: 23px; }
+    .placeholder strong { color: #dbe5ed; font-size: 13px; font-weight: 650; }
+    .placeholder span { max-width: 290px; color: #8190a0; font-size: 12px; line-height: 1.5; }
+
+    .preview-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 2px 0;
+      color: #7f8e9d;
+      font-size: 11px;
+    }
+
+    .preview-footer span:last-child { font-variant-numeric: tabular-nums; }
+
+    .control-card { display: flex; flex-direction: column; padding: 19px; }
+
+    .control-title {
+      margin: 0;
+      color: #eaf0f6;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .model-badge {
+      align-self: flex-start;
+      margin-top: 12px;
+      padding: 6px 9px;
+      font-size: 10px;
+    }
+
+    .model-badge[data-state="loading"] .model-dot,
+    .status-pill[data-state="loading"] .status-dot,
+    .status-pill[data-state="searching"] .status-dot {
+      background: #f4bc62;
+      box-shadow: 0 0 10px rgba(244, 188, 98, .35);
+      animation: pulse 1.2s infinite;
+    }
+
+    .model-badge[data-state="error"] .model-dot { background: #ff807c; }
+
+    .control-label {
+      margin: 21px 0 8px;
+      color: #9aa8b7;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .025em;
+    }
+
+    .button-stack { display: grid; gap: 8px; }
+
+    .button {
+      display: inline-flex;
+      width: 100%;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 13px;
+      color: #08151c;
+      background: linear-gradient(135deg, #70e1ff, #44c7f1);
+      box-shadow: 0 5px 16px rgba(49, 184, 224, .13);
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: filter .16s ease, transform .16s ease, border-color .16s ease;
+    }
+
+    .button svg { width: 16px; height: 16px; }
+    .button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .button:active:not(:disabled) { transform: translateY(0); }
+    .button:focus-visible { outline: 2px solid #d5f6ff; outline-offset: 3px; }
+    .button:disabled { box-shadow: none; cursor: not-allowed; opacity: .38; }
+
+    .button.secondary {
+      border-color: #354354;
+      color: #d4dee8;
+      background: #202b38;
+      box-shadow: none;
+    }
+
+    .button.danger {
+      border-color: rgba(255, 127, 127, .22);
+      color: #ffb4b4;
+      background: rgba(121, 45, 50, .15);
+      box-shadow: none;
+    }
+
+    .status-pill {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #293644;
+      border-radius: 8px;
+      padding: 10px 11px;
+      color: #b9c5d0;
+      background: rgba(8, 13, 19, .45);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .status-pill[data-state="ready"] .status-dot,
+    .status-pill[data-state="locked"] .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(83, 227, 166, .45);
+    }
+
+    .status-pill[data-state="warning"] .status-dot,
+    .status-pill[data-state="error"] .status-dot { background: #ff807c; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .metric {
+      min-width: 0;
+      border: 1px solid rgba(48, 62, 77, .8);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(7, 12, 18, .28);
+    }
+
+    .metric-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #7f8e9d;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      color: #e8f1f8;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      letter-spacing: -.03em;
+    }
+
+    .metric-unit { margin-left: 3px; color: #8292a2; font-size: 10px; font-weight: 550; }
+
+    .privacy-note {
+      display: flex;
+      gap: 9px;
+      margin-top: auto;
+      border-top: 1px solid rgba(133, 158, 183, .13);
+      padding-top: 15px;
+      color: #8493a2;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .privacy-note svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--green); }
+
+    .shortcuts {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      color: #8493a2;
+      font-size: 10px;
+    }
+
+    kbd {
+      min-width: 43px;
+      border: 1px solid #354354;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 3px 6px;
+      color: #cbd6e0;
+      background: #1a2430;
+      font: 600 10px ui-monospace, SFMono-Regular, Consolas, monospace;
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: minmax(0, 1fr) 270px; }
+      .control-card { padding: 16px; }
+      .preview-card { padding: 13px; }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell { width: min(100% - 28px, 560px); padding-top: 16px; }
+      .intro { align-items: flex-start; flex-direction: column; gap: 14px; padding: 26px 0 18px; }
+      .intro-copy { font-size: 13px; }
+      .workspace { grid-template-columns: 1fr; }
+      .control-card { min-height: 0; }
+      .privacy-note { margin-top: 18px; }
+      .stage { min-height: 210px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M22 12h-3M12 22v-3M2 12h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </span>
+        <span>VISION <span class="brand-accent">LOCK</span></span>
+      </div>
+      <div class="privacy-badge"><span class="privacy-dot"></span>Обробка на пристрої</div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Camera vision · Prototype 01</p>
+        <h1>Автоматичне стеження</h1>
+        <p class="intro-copy">Детектор підписує знайдені предмети прямо у відео. Клікни по рамці потрібного предмета, щоб зафіксувати саме його.</p>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Панель стеження">
+      <article class="card preview-card">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Live feed</p>
+            <h2>Перегляд камери</h2>
+          </div>
+          <div class="live-badge" id="liveBadge" data-live="false">
+            <span class="live-dot"></span><span id="liveLabel">КАМЕРА ВИМКНЕНА</span>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="view" aria-label="Відео з автоматичним розпізнаванням предметів"></canvas>
+          <div class="placeholder" id="placeholder">
+            <div class="camera-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5h-8A2.5 2.5 0 0 0 4 9v8a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-2.5l-4-3v-2.5a2.5 2.5 0 0 0-1.5-2.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m16 10 4-2v6l-4-2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </div>
+            <strong>Камера очікує запуску</strong>
+            <span>Увімкни камеру, щоб побачити назви знайдених предметів</span>
+          </div>
+        </div>
+        <div class="preview-footer">
+          <span id="sceneLabel">Відеопотік неактивний</span>
+          <span id="resolutionLabel">— × —</span>
+        </div>
+      </article>
+
+      <aside class="card control-card">
+        <div>
+          <p class="eyebrow">Control center</p>
+          <h2 class="control-title">Керування</h2>
+          <div class="model-badge" id="modelBadge" data-state="idle">
+            <span class="model-dot"></span><span id="modelLabel">Модель не завантажена</span>
+          </div>
+        </div>
+
+        <p class="control-label">Камера</p>
+        <div class="button-stack">
+          <button id="cameraButton" class="button secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 6.5h-8A2.5 2.5 0 0 0 4 9v8a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-2.5l-4-3v-2.5a2.5 2.5 0 0 0-1.5-2.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m16 10 4-2v6l-4-2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span id="cameraButtonLabel">Запустити камеру</span>
+          </button>
+        </div>
+
+        <p class="control-label">Захоплення цілі</p>
+        <div class="button-stack">
+          <button id="trackButton" class="button" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span id="trackButtonLabel">Фіксувати об’єкт</span>
+          </button>
+          <button id="releaseButton" class="button danger" type="button" disabled>Скасувати фіксацію <kbd>Esc</kbd></button>
+        </div>
+
+        <p class="control-label">Стан системи</p>
+        <div class="status-pill" id="status" data-state="idle" role="status" aria-live="polite">
+          <span class="status-dot"></span><span id="statusText">Камера вимкнена</span>
+        </div>
+
+        <div class="metrics" aria-label="Показники детектора">
+          <div class="metric">
+            <span class="metric-label">Об’єктів у кадрі</span>
+            <span class="metric-value" id="countValue">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Впевненість</span>
+            <span class="metric-value" id="confidenceValue">—<span class="metric-unit">%</span></span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Швидкість моделі</span>
+            <span class="metric-value" id="latencyValue">—<span class="metric-unit">мс</span></span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Режим</span>
+            <span class="metric-value">Усі класи</span>
+          </div>
+        </div>
+
+        <div class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Відео обробляється у браузері й не надсилається на сервер.</span>
+        </div>
+        <div class="shortcuts"><span>Клік по рамці — вибрати предмет</span><kbd>Space</kbd><span>Найвпевненіший</span><kbd>Esc</kbd><span>Скасувати</span></div>
+      </aside>
+    </section>
+  </main>
+
+  <video id="video" autoplay muted playsinline hidden></video>
+  <script>
+    "use strict";
+
+    const video = document.querySelector("#video");
+    const canvas = document.querySelector("#view");
+    const context = canvas.getContext("2d");
+    const stage = document.querySelector("#stage");
+    const cameraButton = document.querySelector("#cameraButton");
+    const cameraButtonLabel = document.querySelector("#cameraButtonLabel");
+    const trackButton = document.querySelector("#trackButton");
+    const trackButtonLabel = document.querySelector("#trackButtonLabel");
+    const releaseButton = document.querySelector("#releaseButton");
+    const status = document.querySelector("#status");
+    const statusText = document.querySelector("#statusText");
+    const modelBadge = document.querySelector("#modelBadge");
+    const modelLabel = document.querySelector("#modelLabel");
+    const liveBadge = document.querySelector("#liveBadge");
+    const liveLabel = document.querySelector("#liveLabel");
+    const sceneLabel = document.querySelector("#sceneLabel");
+    const resolutionLabel = document.querySelector("#resolutionLabel");
+    const countValue = document.querySelector("#countValue");
+    const confidenceValue = document.querySelector("#confidenceValue");
+    const latencyValue = document.querySelector("#latencyValue");
+
+    let stream;
+    let frameId;
+    let cameraSession = 0;
+    let detector;
+    let detectorLoading;
+    let detectorReady = false;
+    let detections = [];
+    let lockedTarget = null;
+    let missedFrames = 0;
+    let lastInferenceAt = 0;
+    let lastVideoTime = -1;
+    let lastLatencyMs = null;
+    const targetLostAfter = 3;
+    const objectLabels = {
+      person: "Людина",
+      bicycle: "Велосипед",
+      car: "Автомобіль",
+      motorcycle: "Мотоцикл",
+      airplane: "Літак",
+      bus: "Автобус",
+      train: "Потяг",
+      truck: "Вантажівка",
+      boat: "Човен",
+      "traffic light": "Світлофор",
+      "fire hydrant": "Пожежний гідрант",
+      "stop sign": "Знак STOP",
+      "parking meter": "Паркомат",
+      bench: "Лавка",
+      bird: "Птах",
+      cat: "Кіт",
+      dog: "Собака",
+      horse: "Кінь",
+      sheep: "Вівця",
+      cow: "Корова",
+      elephant: "Слон",
+      bear: "Ведмідь",
+      zebra: "Зебра",
+      giraffe: "Жирафа",
+      backpack: "Рюкзак",
+      umbrella: "Парасоля",
+      handbag: "Сумка",
+      tie: "Краватка",
+      suitcase: "Валіза",
+      frisbee: "Фрісбі",
+      skis: "Лижі",
+      snowboard: "Сноуборд",
+      "sports ball": "М’яч",
+      kite: "Повітряний змій",
+      "baseball bat": "Бейсбольна біта",
+      "baseball glove": "Бейсбольна рукавиця",
+      skateboard: "Скейтборд",
+      surfboard: "Дошка для серфінгу",
+      "tennis racket": "Тенісна ракетка",
+      bottle: "Пляшка",
+      "wine glass": "Келих",
+      cup: "Чашка",
+      fork: "Виделка",
+      knife: "Ніж",
+      spoon: "Ложка",
+      bowl: "Миска",
+      banana: "Банан",
+      apple: "Яблуко",
+      sandwich: "Сендвіч",
+      orange: "Апельсин",
+      broccoli: "Броколі",
+      carrot: "Морква",
+      "hot dog": "Хот-дог",
+      pizza: "Піца",
+      donut: "Пончик",
+      cake: "Торт",
+      chair: "Стілець",
+      couch: "Диван",
+      "potted plant": "Кімнатна рослина",
+      bed: "Ліжко",
+      "dining table": "Обідній стіл",
+      toilet: "Туалет",
+      tv: "Телевізор",
+      laptop: "Ноутбук",
+      mouse: "Комп’ютерна миша",
+      remote: "Пульт",
+      keyboard: "Клавіатура",
+      "cell phone": "Телефон",
+      microwave: "Мікрохвильова піч",
+      oven: "Духовка",
+      toaster: "Тостер",
+      sink: "Мийка",
+      refrigerator: "Холодильник",
+      book: "Книга",
+      clock: "Годинник",
+      vase: "Ваза",
+      scissors: "Ножиці",
+      "teddy bear": "Плюшевий ведмедик",
+      "hair drier": "Фен",
+      toothbrush: "Зубна щітка"
+    };
+
+    function setStatus(message, state) {
+      statusText.textContent = message;
+      status.dataset.state = state;
+    }
+
+    function setModelStatus(message, state) {
+      modelLabel.textContent = message;
+      modelBadge.dataset.state = state;
+    }
+
+    function updateControls() {
+      trackButton.disabled = !detectorReady || detections.length === 0 || Boolean(lockedTarget);
+      trackButtonLabel.textContent = lockedTarget ? `Зафіксовано: ${lockedTarget.label}` : "Фіксувати об’єкт";
+      releaseButton.disabled = !lockedTarget;
+    }
+
+    function updateMetrics() {
+      countValue.textContent = String(detections.length);
+      const target = lockedTarget && missedFrames >= targetLostAfter ? null : lockedTarget || detections.reduce(
+        (best, detection) => !best || detection.score > best.score ? detection : best,
+        null
+      );
+      confidenceValue.innerHTML = target
+        ? `${Math.round(target.score * 100)}<span class="metric-unit">%</span>`
+        : `—<span class="metric-unit">%</span>`;
+      latencyValue.innerHTML = lastLatencyMs === null
+        ? `—<span class="metric-unit">мс</span>`
+        : `${lastLatencyMs}<span class="metric-unit">мс</span>`;
+    }
+
+    async function loadDetector() {
+      const visionVersion = "1.2.3";
+      const visionBase = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${visionVersion}`;
+      const modelUrl = "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite";
+      const { FilesetResolver, ObjectDetector } = await import(`${visionBase}/vision_bundle.mjs`);
+      const vision = await FilesetResolver.forVisionTasks(`${visionBase}/wasm`);
+      const options = {
+        runningMode: "VIDEO",
+        scoreThreshold: 0.35,
+        maxResults: 10
+      };
+
+      try {
+        detector = await ObjectDetector.createFromOptions(vision, {
+          ...options,
+          baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" }
+        });
+      } catch (gpuError) {
+        console.warn("GPU detector unavailable; retrying with CPU.", gpuError);
+        detector = await ObjectDetector.createFromOptions(vision, {
+          ...options,
+          baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" }
+        });
+      }
+    }
+
+    async function ensureDetector() {
+      if (detector) return;
+      if (!detectorLoading) {
+        detectorLoading = loadDetector().finally(() => {
+          detectorLoading = null;
+        });
+      }
+      await detectorLoading;
+    }
+
+    function objectDetections(result) {
+      return result.detections.flatMap((detection) => {
+        const category = detection.categories[0];
+        if (!category?.categoryName) return [];
+        const box = detection.boundingBox;
+        const className = category.categoryName.toLowerCase();
+        return [{
+          x: box.originX,
+          y: box.originY,
+          width: box.width,
+          height: box.height,
+          score: category.score,
+          className,
+          label: objectLabels[className] || category.categoryName
+        }];
+      });
+    }
+
+    function drawDetection(detection, locked, lost) {
+      const scaleX = canvas.width / video.videoWidth;
+      const scaleY = canvas.height / video.videoHeight;
+      const x = detection.x * scaleX;
+      const y = detection.y * scaleY;
+      const width = detection.width * scaleX;
+      const height = detection.height * scaleY;
+      const color = lost ? "#fb7185" : locked ? "#4ade80" : "#38bdf8";
+      const label = lost
+        ? `ЦІЛЬ ВТРАЧЕНО · ${detection.label}`
+        : `${locked ? "ЗАФІКСОВАНО · " : ""}${detection.label} ${Math.round(detection.score * 100)}%`;
+      const fontSize = Math.max(14, canvas.width / 35);
+
+      context.save();
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(2, canvas.width / 400);
+      context.setLineDash(lost ? [8, 6] : []);
+      context.strokeRect(x, y, width, height);
+      context.font = `700 ${fontSize}px system-ui`;
+      const labelWidth = context.measureText(label).width + 12;
+      const labelY = Math.max(0, y - fontSize - 8);
+      const labelX = Math.max(0, Math.min(x, canvas.width - labelWidth));
+      context.fillStyle = color;
+      context.fillRect(labelX, labelY, labelWidth, fontSize + 7);
+      context.fillStyle = "#071018";
+      context.fillText(label, labelX + 6, labelY + fontSize);
+      context.restore();
+    }
+
+    function chooseTarget(candidates, previous) {
+      if (candidates.length === 0) return null;
+      if (!previous) {
+        return candidates.reduce((best, candidate) => candidate.score > best.score ? candidate : best);
+      }
+
+      const diagonal = Math.hypot(video.videoWidth, video.videoHeight);
+      let best = null;
+      let bestScore = -Infinity;
+      for (const candidate of candidates) {
+        if (candidate.className !== previous.className) continue;
+        const oldCenterX = previous.x + previous.width / 2;
+        const oldCenterY = previous.y + previous.height / 2;
+        const newCenterX = candidate.x + candidate.width / 2;
+        const newCenterY = candidate.y + candidate.height / 2;
+        const distance = Math.hypot(newCenterX - oldCenterX, newCenterY - oldCenterY) / diagonal;
+        if (distance > 0.3) continue;
+
+        const score = candidate.score - distance;
+        if (score > bestScore) {
+          best = candidate;
+          bestScore = score;
+        }
+      }
+      return best;
+    }
+
+    function render() {
+      if (!stream) return;
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const now = performance.now();
+        if (detectorReady && video.currentTime !== lastVideoTime && now - lastInferenceAt >= 120) {
+          lastVideoTime = video.currentTime;
+          lastInferenceAt = now;
+          try {
+            const inferenceStarted = performance.now();
+            detections = objectDetections(detector.detectForVideo(video, now));
+            lastLatencyMs = Math.round(performance.now() - inferenceStarted);
+            if (lockedTarget) {
+              const match = chooseTarget(detections, lockedTarget);
+              if (match) {
+                lockedTarget = match;
+                missedFrames = 0;
+              } else {
+                missedFrames++;
+              }
+            }
+            if (lockedTarget) {
+              setStatus(
+                missedFrames >= targetLostAfter
+                  ? "Ціль втрачено — автоматично шукаю біля останнього місця"
+                  : missedFrames
+                    ? "Ціль тимчасово не видна — перевіряю повторно"
+                    : "Ціль зафіксована — стеження активне",
+                missedFrames >= targetLostAfter || missedFrames ? "warning" : "locked"
+              );
+            } else if (detections.length) {
+              setStatus(`Розпізнано об’єктів: ${detections.length} · можна зафіксувати`, "ready");
+            } else {
+              setStatus("Шукаю предмети в кадрі...", "searching");
+            }
+            updateControls();
+            updateMetrics();
+          } catch (error) {
+            detectorReady = false;
+            updateControls();
+            console.error("Person detection failed.", error);
+            setModelStatus("Помилка детектора", "error");
+            setStatus(`Помилка розпізнавання: ${error.message}`, "error");
+          }
+        }
+
+        if (lockedTarget) {
+          drawDetection(lockedTarget, true, missedFrames >= targetLostAfter);
+        } else {
+          detections.forEach((detection) => drawDetection(detection, false, false));
+        }
+      }
+      frameId = requestAnimationFrame(render);
+    }
+
+    async function startCamera() {
+      const session = ++cameraSession;
+      cameraButton.disabled = true;
+      setStatus("Під’єдную камеру...", "loading");
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        if (session !== cameraSession) {
+          newStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = newStream;
+        video.srcObject = stream;
+        await video.play();
+
+        const scale = Math.min(1, 640 / video.videoWidth);
+        canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+        canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+        stage.classList.add("ready");
+        stage.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
+        liveBadge.dataset.live = "true";
+        liveLabel.textContent = "КАМЕРА АКТИВНА";
+        sceneLabel.textContent = "Автоматичне розпізнавання предметів";
+        resolutionLabel.textContent = `${video.videoWidth} × ${video.videoHeight}`;
+        cameraButtonLabel.textContent = "Зупинити камеру";
+        cameraButton.disabled = false;
+        cameraButton.classList.remove("secondary");
+        cameraButton.classList.add("danger");
+        render();
+        if (!detector) {
+          setModelStatus("Завантажую модель...", "loading");
+          setStatus("Підготовка моделі розпізнавання...", "loading");
+        }
+        await ensureDetector();
+        if (session !== cameraSession || !stream) return;
+        detectorReady = true;
+        setModelStatus("Модель готова", "ready");
+        setStatus("Шукаю предмети в кадрі...", "searching");
+        updateControls();
+      } catch (error) {
+        if (session !== cameraSession) return;
+        console.error("Camera or detector initialization failed.", error);
+        stopCamera();
+        setModelStatus(detector ? "Модель готова" : "Модель недоступна", detector ? "ready" : "error");
+        setStatus(`Не вдалося запустити: ${error.message}`, "error");
+      }
+    }
+
+    function acquireTarget() {
+      if (!detectorReady) return;
+      if (lockedTarget) {
+        setStatus("Ціль уже зафіксована", "locked");
+        return;
+      }
+      lockTarget(chooseTarget(detections, null));
+    }
+
+    function lockTarget(target) {
+      if (!target) {
+        setStatus("Об’єкт ще не знайдено — зачекай появи рамки", "warning");
+        return;
+      }
+      lockedTarget = target;
+      missedFrames = 0;
+      setStatus(`Зафіксовано: ${lockedTarget.label} — стеження активне`, "locked");
+      updateControls();
+      updateMetrics();
+    }
+
+    function cancelLock() {
+      lockedTarget = null;
+      missedFrames = 0;
+      updateControls();
+      updateMetrics();
+      setStatus(detections.length
+        ? `Розпізнано об’єктів: ${detections.length} · можна зафіксувати`
+        : "Шукаю предмети в кадрі...", detections.length ? "ready" : "searching");
+    }
+
+    canvas.addEventListener("click", (event) => {
+      if (!detectorReady || lockedTarget) return;
+      const bounds = canvas.getBoundingClientRect();
+      const pointX = (event.clientX - bounds.left) * canvas.width / bounds.width;
+      const pointY = (event.clientY - bounds.top) * canvas.height / bounds.height;
+      const scaleX = canvas.width / video.videoWidth;
+      const scaleY = canvas.height / video.videoHeight;
+      const target = detections
+        .filter((detection) => {
+          const x = detection.x * scaleX;
+          const y = detection.y * scaleY;
+          return pointX >= x && pointX <= x + detection.width * scaleX
+            && pointY >= y && pointY <= y + detection.height * scaleY;
+        })
+        .sort((a, b) => a.width * a.height - b.width * b.height)[0];
+      if (target) lockTarget(target);
+    });
+
+    function stopCamera() {
+      cameraSession++;
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = null;
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+      detectorReady = false;
+      detections = [];
+      lockedTarget = null;
+      missedFrames = 0;
+      lastVideoTime = -1;
+      lastLatencyMs = null;
+      video.pause();
+      video.srcObject = null;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      stage.classList.remove("ready");
+      stage.style.aspectRatio = "";
+      liveBadge.dataset.live = "false";
+      liveLabel.textContent = "КАМЕРА ВИМКНЕНА";
+      sceneLabel.textContent = "Відеопотік неактивний";
+      resolutionLabel.textContent = "— × —";
+      cameraButtonLabel.textContent = "Запустити камеру";
+      cameraButton.disabled = false;
+      cameraButton.classList.add("secondary");
+      cameraButton.classList.remove("danger");
+      setModelStatus(detector ? "Модель готова" : "Модель не завантажена", detector ? "ready" : "idle");
+      setStatus("Камера вимкнена", "idle");
+      updateControls();
+      updateMetrics();
+    }
+
+    trackButton.addEventListener("click", acquireTarget);
+    releaseButton.addEventListener("click", cancelLock);
+    cameraButton.addEventListener("click", () => {
+      if (stream) stopCamera();
+      else startCamera();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.code === "Space" && !event.repeat && detectorReady) {
+        event.preventDefault();
+        if (!lockedTarget) acquireTarget();
+      } else if (event.code === "Escape" && lockedTarget) {
+        cancelLock();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      if (detector) detector.close();
+    });
+
+    updateControls();
+    updateMetrics();
+  </script>
+</body>
+</html>
